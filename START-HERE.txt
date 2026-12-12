@@ -1,0 +1,16 @@
+Prism | Smart Product Comparison
+Source commit 7a3b5f0295796b9da9909dd075e5ee08a4a3a214
+
+Local setup
+1. Install Node.js 22.13 or later. Node.js 24 is recommended.
+2. Open the extracted Prism directory in VS Code and run npm ci in the terminal.
+   This installs dependencies for your computer. The full ZIP also includes a Linux dependency snapshot.
+3. For a fresh local checkout database run these commands once, in order.
+   npx wrangler d1 execute DB --local --config local-db.json --persist-to .wrangler/state --file drizzle/0001_orders.sql
+   npx wrangler d1 execute DB --local --config local-db.json --persist-to .wrangler/state --file drizzle/0002_payment.sql
+4. Run npm run dev and open the local URL shown in the terminal.
+5. To rebuild the included dist directory run npm run build.
+
+Demo payments work without credentials. Only Razorpay test mode is supported.
+No credentials, order records, local browser history, internal Git files or runtime caches are exported.
+The bundled README describes the underlying framework starter.
