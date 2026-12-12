@@ -1,26 +1,30 @@
-import { env } from "cloudflare:workers";
+import { orderStore, persistentStorage, storageMode } from "../../../lib/order-store.mjs";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 import { products } from "../../data";
 const fail = (status = 400) => new Response(null, { status });
 function settings() {
   const {
     RAZORPAY_KEY_ID: key,
     RAZORPAY_KEY_SECRET: secret,
-    DB: db,
-  } = env as any;
+  } = process.env;
   return {
     key,
     secret,
-    db,
-    ready: Boolean(key?.startsWith("rzp_test_") && secret),
+    ready: Boolean(persistentStorage() && key?.startsWith("rzp_test_") && secret),
   };
 }
 export function GET() {
   return Response.json(
-    { ready: settings().ready },
+    { ready: settings().ready, storage: storageMode() },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
 export async function POST(req: Request) {
+  try { return await placeOrder(req); }
+  catch { return Response.json({ error: "Order service temporarily unavailable" }, { status: 503 }); }
+}
+async function placeOrder(req: Request) {
   const {
     id,
     items,
@@ -55,7 +59,8 @@ export async function POST(req: Request) {
       return fail();
     total += products[+k].price * q;
   }
-  const { db, key, secret, ready } = settings(),
+  const { key, secret, ready } = settings(),
+    db = await orderStore(),
     basket = JSON.stringify(items),
     amount = total * 100;
   const find = () =>
@@ -114,7 +119,7 @@ export async function POST(req: Request) {
     const enc = new TextEncoder();
     const hkey = await crypto.subtle.importKey(
       "raw",
-      enc.encode(secret),
+      enc.encode(secret!),
       { name: "HMAC", hash: "SHA-256" },
       false,
       ["verify"],

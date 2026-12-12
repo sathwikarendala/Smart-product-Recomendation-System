@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { orderStore, persistentStorage, storageMode } from "../lib/order-store.mjs";
+test("demo order storage preserves idempotency and payment data", async () => {
+  for (const key of ["CLOUDFLARE_ACCOUNT_ID","CLOUDFLARE_D1_DATABASE_ID","CLOUDFLARE_D1_API_TOKEN"]) delete process.env[key];
+  process.env.PRISM_DEMO_DB_PATH = join(mkdtempSync(join(tmpdir(), "prism-test-")), "orders.sqlite");
+  assert.equal(storageMode(), "temporary-demo");
+  assert.equal(persistentStorage(), false);
+  const db = await orderStore();
+  const insert = db.prepare("INSERT OR IGNORE INTO orders(id,items,total,method,payment) VALUES(?,?,?,?,?)");
+  await insert.bind("a", '{"0":1}', 100, "sim", "SIM-a").run();
+  await insert.bind("a", '{"0":2}', 200, "sim", "other").run();
+  const row = await db.prepare("SELECT * FROM orders WHERE id=?").bind("a").first();
+  assert.equal(row.total, 100);
+  assert.equal(row.payment, "SIM-a");
+  assert.equal(await db.prepare("SELECT * FROM orders WHERE id=?").bind("missing").first(), null);
+});

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: findly-smart-product-recommender
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 24.13.0
